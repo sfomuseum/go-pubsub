@@ -1,3 +1,12 @@
+// Command publish sends messages to a destination selected by URI.
+//
+//	publish -publisher-uri URI [message ...]
+//	publish -publisher-uri URI -mode stdin
+//	publish -publisher-uri URI -mode readline
+//
+// By default, publish joins the message arguments with spaces and sends
+// one message. Both input modes send one message per line until EOF.
+// In readline mode, a line containing only "." also ends input.
 package main
 
 import (

@@ -11,6 +11,7 @@ func TestRedisConfigFromURL(t *testing.T) {
 		"redis://testing":                                   [2]string{"localhost:6379", "testing"},
 		"redis://testing?host=127.0.0.1":                    [2]string{"127.0.0.1:6379", "testing"},
 		"redis://testing?host=127.0.0.1&port=9736":          [2]string{"127.0.0.1:9736", "testing"},
+		"redis://testing?host=::1&port=9736":                [2]string{"[::1]:9736", "testing"},
 		"redis://?host=127.0.0.1&port=9736&channel=example": [2]string{"127.0.0.1:9736", "example"},
 	}
 
