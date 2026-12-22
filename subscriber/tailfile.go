@@ -16,13 +16,7 @@ type TailFileSubscriber struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterTailFileSubscribers(ctx)
-}
-
-// RegisterTailFileSubscribers registers the tail scheme.
-func RegisterTailFileSubscribers(ctx context.Context) error {
-	return RegisterSubscriber(ctx, "tail", NewTailFileSubscriber)
+	MustRegisterSubscriber(context.Background(), "tail", NewTailFileSubscriber)
 }
 
 // NewTailFileSubscriber uses the path in uri, for example tail:///var/log/app.log.

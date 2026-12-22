@@ -18,9 +18,7 @@ type GoCloudSubscriber struct {
 }
 
 func init() {
-
-	ctx := context.Background()
-	RegisterGoCloudSubscribers(ctx)
+	RegisterGoCloudSubscribers(context.Background())
 }
 
 // RegisterGoCloudSubscribers registers awssqs-creds and the subscription
@@ -37,12 +35,7 @@ func RegisterGoCloudSubscribers(ctx context.Context) error {
 	}
 
 	for _, scheme := range to_register {
-
-		err := RegisterSubscriber(ctx, scheme, NewGoCloudSubscriber)
-
-		if err != nil {
-			return fmt.Errorf("Failed to register subscriber for '%s', %w", scheme, err)
-		}
+		MustRegisterSubscriber(ctx, scheme, NewGoCloudSubscriber)
 	}
 
 	return nil

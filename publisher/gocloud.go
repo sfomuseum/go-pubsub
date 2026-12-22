@@ -18,13 +18,7 @@ type GoCloudPublisher struct {
 }
 
 func init() {
-
-	ctx := context.Background()
-	err := RegisterGoCloudPublishers(ctx)
-
-	if err != nil {
-		panic(err)
-	}
+	RegisterGoCloudPublishers(context.Background())
 }
 
 // RegisterGoCloudPublishers registers awssqs-creds and the topic schemes
@@ -40,12 +34,7 @@ func RegisterGoCloudPublishers(ctx context.Context) error {
 	}
 
 	for _, scheme := range to_register {
-
-		err := RegisterPublisher(ctx, scheme, NewGoCloudPublisher)
-
-		if err != nil {
-			return fmt.Errorf("Failed to register blob publisher for '%s', %w", scheme, err)
-		}
+		MustRegisterPublisher(ctx, scheme, NewGoCloudPublisher)
 	}
 
 	return nil

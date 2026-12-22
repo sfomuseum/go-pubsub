@@ -13,13 +13,7 @@ type TickerSubscriber struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterTickerSubscribers(ctx)
-}
-
-// RegisterTickerSubscribers registers the ticker scheme.
-func RegisterTickerSubscribers(ctx context.Context) error {
-	return RegisterSubscriber(ctx, "ticker", NewTickerSubscriber)
+	MustRegisterSubscriber(context.Background(), "ticker", NewTickerSubscriber)
 }
 
 // NewTickerSubscriber starts a one-second ticker for a ticker:// URI.

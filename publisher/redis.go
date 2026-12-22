@@ -17,13 +17,7 @@ type RedisPublisher struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterRedisPublishers(ctx)
-}
-
-// RegisterRedisPublishers registers the redis scheme.
-func RegisterRedisPublishers(ctx context.Context) error {
-	return RegisterPublisher(ctx, "redis", NewRedisPublisher)
+	MustRegisterPublisher(context.Background(), "redis", NewRedisPublisher)
 }
 
 // NewRedisPublisher creates a publisher for a URI such as redis://events.

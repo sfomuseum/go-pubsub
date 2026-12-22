@@ -10,13 +10,7 @@ type NullPublisher struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterNullPublishers(ctx)
-}
-
-// RegisterNullPublishers registers the null scheme.
-func RegisterNullPublishers(ctx context.Context) error {
-	return RegisterPublisher(ctx, "null", NewNullPublisher)
+	MustRegisterPublisher(context.Background(), "null", NewNullPublisher)
 }
 
 // NewNullPublisher returns a publisher that discards messages. It ignores uri.

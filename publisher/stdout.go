@@ -15,13 +15,7 @@ type StdoutPublisher struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterStdoutPublishers(ctx)
-}
-
-// RegisterStdoutPublishers registers the stdout scheme.
-func RegisterStdoutPublishers(ctx context.Context) error {
-	return RegisterPublisher(ctx, "stdout", NewStdoutPublisher)
+	MustRegisterPublisher(context.Background(), "stdout", NewStdoutPublisher)
 }
 
 // NewStdoutPublisher creates a publisher that writes messages unchanged by

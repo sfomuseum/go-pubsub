@@ -17,13 +17,7 @@ type RedisSubscriber struct {
 }
 
 func init() {
-	ctx := context.Background()
-	RegisterRedisSubscribers(ctx)
-}
-
-// RegisterRedisSubscribers registers the redis scheme.
-func RegisterRedisSubscribers(ctx context.Context) error {
-	return RegisterSubscriber(ctx, "redis", NewRedisSubscriber)
+	MustRegisterSubscriber(context.Background(), "redis", NewRedisSubscriber)
 }
 
 // NewRedisSubscriber creates a subscriber for a URI such as redis://events.

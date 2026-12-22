@@ -40,6 +40,15 @@ func sendMessage(ctx context.Context, messages_ch chan<- string, msg string) err
 
 var subscribers = roster.NewRegistry[Subscriber]()
 
+func MustRegisterSubscriber(ctx context.Context, scheme string, f SubscriberInitializeFunc) {
+
+	err := RegisterSubscriber(ctx, scheme, f)
+
+	if err != nil {
+		panic(err)
+	}
+}
+
 // RegisterSubscriber associates f with a URI scheme such as "redis", without
 // the "://" suffix. Registering the same spelling again leaves the first
 // factory in place. A scheme differing only in case returns a duplicate error.

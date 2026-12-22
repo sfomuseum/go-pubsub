@@ -27,6 +27,15 @@ type PublisherInitializeFunc func(ctx context.Context, uri string) (Publisher, e
 
 var publishers = roster.NewRegistry[Publisher]()
 
+func MustRegisterPublisher(ctx context.Context, scheme string, f PublisherInitializeFunc) {
+
+	err := RegisterPublisher(ctx, scheme, f)
+
+	if err != nil {
+		panic(err)
+	}
+}
+
 // RegisterPublisher associates f with a URI scheme such as "redis", without
 // the "://" suffix. Registering the same spelling again leaves the first
 // factory in place. A scheme differing only in case returns a duplicate error.
