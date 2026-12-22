@@ -1,7 +1,5 @@
 package publisher
 
-// ./bin/publish -publisher-uri 'awssqs-creds://?region={REGION}&credentials={CREDENTIALS}&queue-url=https://sqs.{REGION}.amazonaws.com/{ACCOUNT}/{QUEUE}' 'hello world'
-
 import (
 	"context"
 	"fmt"
@@ -13,6 +11,7 @@ import (
 	"gocloud.dev/pubsub/awssnssqs"
 )
 
+// GoCloudPublisher sends messages through a Go Cloud Pub/Sub topic.
 type GoCloudPublisher struct {
 	Publisher
 	topic *pubsub.Topic
@@ -28,7 +27,8 @@ func init() {
 	}
 }
 
-// RegisterGoCloudPublishers will explicitly register all the schemes associated with the `GoCloudPublisher` interface.
+// RegisterGoCloudPublishers registers awssqs-creds and the topic schemes
+// known to Go Cloud's default URL mux. Call it again after adding topic drivers.
 func RegisterGoCloudPublishers(ctx context.Context) error {
 
 	to_register := []string{
@@ -51,6 +51,9 @@ func RegisterGoCloudPublishers(ctx context.Context) error {
 	return nil
 }
 
+// NewGoCloudPublisher opens a Go Cloud topic using uri.
+// For awssqs-creds://, specify the AWS region, credentials and queue-url
+// as query parameters. Other URIs are passed to [pubsub.OpenTopic].
 func NewGoCloudPublisher(ctx context.Context, uri string) (Publisher, error) {
 
 	u, err := url.Parse(uri)
@@ -103,6 +106,7 @@ func NewGoCloudPublisher(ctx context.Context, uri string) (Publisher, error) {
 	return pub, err
 }
 
+// Publish sends str_msg as the message body and returns the topic's send error.
 func (pub *GoCloudPublisher) Publish(ctx context.Context, str_msg string) error {
 
 	msg := &pubsub.Message{
@@ -112,6 +116,7 @@ func (pub *GoCloudPublisher) Publish(ctx context.Context, str_msg string) error 
 	return pub.topic.Send(ctx, msg)
 }
 
+// Close shuts down the topic and waits for pending sends to finish.
 func (pub *GoCloudPublisher) Close() error {
 	ctx := context.Background()
 	return pub.topic.Shutdown(ctx)

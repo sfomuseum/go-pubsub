@@ -8,11 +8,17 @@ import (
 	"github.com/sfomuseum/go-flags/flagset"
 )
 
+// RunOptions configures the source and destination for [RunWithOptions].
 type RunOptions struct {
+	// SubscriberURI selects the message source, for example ticker://.
 	SubscriberURI string
-	PublisherURI  string
+	// PublisherURI selects the destination for each received message.
+	PublisherURI string
 }
 
+// OptionsFromFlagSet parses the process arguments using a flag set created
+// by [DefaultFlagSet]. PUBSUB_SUBSCRIBER_URI and PUBSUB_PUBLISHER_URI
+// override the corresponding flags.
 func OptionsFromFlagSet(ctx context.Context, fs *flag.FlagSet) (*RunOptions, error) {
 
 	flagset.Parse(fs)

@@ -1,3 +1,11 @@
+// Command subscribe forwards messages from a source selected by URI.
+//
+//	subscribe -subscriber-uri URI [-publisher-uri URI]
+//
+// By default, subscribe writes each message to standard output followed
+// by a newline. For example, to print one timestamp per second:
+//
+//	subscribe -subscriber-uri ticker://
 package main
 
 import (

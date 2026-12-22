@@ -1,3 +1,5 @@
+// Package subscribe implements the subscribe command. It forwards messages
+// from a subscriber to a publisher in receive order.
 package subscribe
 
 import (
@@ -10,11 +12,14 @@ import (
 	"github.com/sfomuseum/go-pubsub/subscriber"
 )
 
+// Run runs the subscribe command using [DefaultFlagSet].
 func Run(ctx context.Context, logger *slog.Logger) error {
 	fs := DefaultFlagSet()
 	return RunWithFlagSet(ctx, fs, logger)
 }
 
+// RunWithFlagSet parses the command line and environment using
+// [OptionsFromFlagSet], then calls [RunWithOptions].
 func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet, logger *slog.Logger) error {
 
 	opts, err := OptionsFromFlagSet(ctx, fs)
@@ -26,6 +31,12 @@ func RunWithFlagSet(ctx context.Context, fs *flag.FlagSet, logger *slog.Logger) 
 	return RunWithOptions(ctx, opts, logger)
 }
 
+// RunWithOptions opens the configured subscriber and publisher and closes
+// both before returning. It forwards messages until listening ends or fails.
+//
+// For Go Cloud subscriptions, a successful publish triggers acknowledgment.
+// A publishing error stops forwarding and requests redelivery when supported.
+// For other subscribers, publishing errors are logged and forwarding continues.
 func RunWithOptions(ctx context.Context, opts *RunOptions, logger *slog.Logger) error {
 
 	sub, err := subscriber.NewSubscriber(ctx, opts.SubscriberURI)
@@ -44,42 +55,50 @@ func RunWithOptions(ctx context.Context, opts *RunOptions, logger *slog.Logger) 
 
 	defer pub.Close()
 
-	msg_ch := make(chan string)
-	done_ch := make(chan bool)
-
-	publish := func(ctx context.Context, msg string) {
-
-		err := pub.Publish(ctx, msg)
-
-		if err != nil {
-			logger.Error("Failed to publish message", "error", err)
-		}
-	}
-
-	go func() {
-
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-done_ch:
-				return
-			case msg := <-msg_ch:
-				go publish(ctx, msg)
-			default:
-				//
-			}
-		}
-	}()
-
 	logger.Info("Listening for messages")
-	err = sub.Listen(ctx, msg_ch)
 
-	done_ch <- true
+	err = forward(ctx, sub, pub, logger)
 
 	if err != nil {
-		return fmt.Errorf("Failed to listen, %v", err)
+		return fmt.Errorf("Failed to forward messages, %w", err)
 	}
 
 	return nil
+}
+
+func forward(ctx context.Context, sub subscriber.Subscriber, pub publisher.Publisher, logger *slog.Logger) error {
+
+	cloud_sub, ok := sub.(*subscriber.GoCloudSubscriber)
+
+	if ok {
+		return cloud_sub.ListenFunc(ctx, pub.Publish)
+	}
+
+	msg_ch := make(chan string)
+	done_ch := make(chan error, 1)
+
+	go func() {
+		err := sub.Listen(ctx, msg_ch)
+		done_ch <- err
+	}()
+
+	for {
+
+		select {
+		case err := <-done_ch:
+			return err
+		case msg, ok := <-msg_ch:
+
+			if !ok {
+				err := <-done_ch
+				return err
+			}
+
+			err := pub.Publish(ctx, msg)
+
+			if err != nil {
+				logger.Error("Failed to publish message", "error", err)
+			}
+		}
+	}
 }

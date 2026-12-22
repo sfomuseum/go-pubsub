@@ -1,8 +1,5 @@
 package subscriber
 
-// https://gocloud.dev/howto/pubsub/subscribe/
-// ./bin/subscribe -subscriber-uri 'awssqs-creds://?region={REGION}&credentials={CREDENTIALS}&queue-url=https://sqs.{REGION}.amazonaws.com/{ACCOUNT}/{QUEUE}'
-
 import (
 	"context"
 	"fmt"
@@ -14,6 +11,7 @@ import (
 	"gocloud.dev/pubsub/awssnssqs"
 )
 
+// GoCloudSubscriber receives messages from a Go Cloud Pub/Sub subscription.
 type GoCloudSubscriber struct {
 	Subscriber
 	subscription *pubsub.Subscription
@@ -25,13 +23,16 @@ func init() {
 	RegisterGoCloudSubscribers(ctx)
 }
 
+// RegisterGoCloudSubscribers registers awssqs-creds and the subscription
+// schemes known to Go Cloud's default URL mux. Call it again after adding
+// subscription drivers.
 func RegisterGoCloudSubscribers(ctx context.Context) error {
 
 	to_register := []string{
 		"awssqs-creds",
 	}
 
-	for _, scheme := range pubsub.DefaultURLMux().TopicSchemes() {
+	for _, scheme := range pubsub.DefaultURLMux().SubscriptionSchemes() {
 		to_register = append(to_register, scheme)
 	}
 
@@ -47,6 +48,9 @@ func RegisterGoCloudSubscribers(ctx context.Context) error {
 	return nil
 }
 
+// NewGoCloudSubscriber opens a Go Cloud subscription using uri.
+// For awssqs-creds://, specify the AWS region, credentials and queue-url
+// as query parameters. Other URIs are passed to [pubsub.OpenSubscription].
 func NewGoCloudSubscriber(ctx context.Context, uri string) (Subscriber, error) {
 
 	u, err := url.Parse(uri)
@@ -105,7 +109,23 @@ func NewGoCloudSubscriber(ctx context.Context, uri string) (Subscriber, error) {
 	return sub, err
 }
 
+// Listen acknowledges each message once its body has been sent to msg_ch,
+// without waiting for the receiver to process it. Use [GoCloudSubscriber.ListenFunc]
+// to defer acknowledgment until processing succeeds.
 func (sub *GoCloudSubscriber) Listen(ctx context.Context, msg_ch chan string) error {
+
+	handle := func(ctx context.Context, msg string) error {
+		return sendMessage(ctx, msg_ch, msg)
+	}
+
+	return sub.ListenFunc(ctx, handle)
+}
+
+// ListenFunc calls handle with each message body in receive order and
+// acknowledges the message only after handle returns nil. If handle fails,
+// ListenFunc requests redelivery when supported and returns the wrapped error.
+// It also stops and returns an error if receiving a message fails.
+func (sub *GoCloudSubscriber) ListenFunc(ctx context.Context, handle func(context.Context, string) error) error {
 
 	for {
 
@@ -115,14 +135,23 @@ func (sub *GoCloudSubscriber) Listen(ctx context.Context, msg_ch chan string) er
 			return err
 		}
 
-		go msg.Ack()
+		body := string(msg.Body)
+		err = handle(ctx, body)
 
-		msg_ch <- string(msg.Body)
+		if err != nil {
+
+			if msg.Nackable() {
+				msg.Nack()
+			}
+
+			return fmt.Errorf("Failed to deliver message, %w", err)
+		}
+
+		msg.Ack()
 	}
-
-	return nil
 }
 
+// Close shuts down the subscription and waits for pending acknowledgments.
 func (sub *GoCloudSubscriber) Close() error {
 	ctx := context.Background()
 	return sub.subscription.Shutdown(ctx)
