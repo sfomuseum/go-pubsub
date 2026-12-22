@@ -84,3 +84,31 @@ func TestFailedDeliveryIsNotAcknowledged(t *testing.T) {
 		t.Fatalf("Expected one negative acknowledgment, got %d", nacks)
 	}
 }
+
+func TestListenFuncCanceledContext(t *testing.T) {
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	test_driver := &testSubscription{}
+
+	sub := &GoCloudSubscriber{
+		subscription: pubsub.NewSubscription(test_driver, nil, nil),
+	}
+
+	handle := func(context.Context, string) error {
+		t.Fatal("Did not expect message delivery after cancellation")
+		return nil
+	}
+
+	listen_err := sub.ListenFunc(ctx, handle)
+	err := sub.Close()
+
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if listen_err != nil {
+		t.Fatalf("Expected nil error on canceled context, got %v", listen_err)
+	}
+}

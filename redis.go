@@ -2,6 +2,7 @@ package pubsub
 
 import (
 	"fmt"
+	"net"
 	"net/url"
 	"strconv"
 )
@@ -50,6 +51,7 @@ func RedisConfigFromURL(u *url.URL) (string, string, error) {
 		return "", "", fmt.Errorf("Empty or missing ?channel= parameter")
 	}
 
-	endpoint := fmt.Sprintf("%s:%d", host, port)
+	str_port := strconv.Itoa(port)
+	endpoint := net.JoinHostPort(host, str_port)
 	return endpoint, channel, nil
 }

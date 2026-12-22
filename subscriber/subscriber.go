@@ -40,6 +40,7 @@ func sendMessage(ctx context.Context, messages_ch chan<- string, msg string) err
 
 var subscribers = roster.NewRegistry[Subscriber]()
 
+// MustRegisterSubscriber is like [RegisterSubscriber] but panics if registration fails.
 func MustRegisterSubscriber(ctx context.Context, scheme string, f SubscriberInitializeFunc) {
 
 	err := RegisterSubscriber(ctx, scheme, f)

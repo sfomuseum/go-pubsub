@@ -72,6 +72,16 @@ func (sub *TailFileSubscriber) Listen(ctx context.Context, messages_ch chan stri
 	// Drain pending lines on cancellation: tail may be blocked sending one.
 	for line := range t.Lines {
 
+		if line.Err != nil {
+
+			if ctx.Err() != nil {
+				continue
+			}
+
+			t.Kill(line.Err)
+			continue
+		}
+
 		select {
 		case messages_ch <- line.Text:
 		case <-ctx.Done():

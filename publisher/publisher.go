@@ -27,6 +27,7 @@ type PublisherInitializeFunc func(ctx context.Context, uri string) (Publisher, e
 
 var publishers = roster.NewRegistry[Publisher]()
 
+// MustRegisterPublisher is like [RegisterPublisher] but panics if registration fails.
 func MustRegisterPublisher(ctx context.Context, scheme string, f PublisherInitializeFunc) {
 
 	err := RegisterPublisher(ctx, scheme, f)

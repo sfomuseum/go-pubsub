@@ -62,7 +62,16 @@ func NewGoCloudPublisher(ctx context.Context, uri string) (Publisher, error) {
 		credentials := q.Get("credentials")
 		queue_url := q.Get("queue-url")
 
-		cfg_uri := fmt.Sprintf("aws://%s?credentials=%s", region, credentials)
+		cfg_q := url.Values{}
+		cfg_q.Set("credentials", credentials)
+
+		cfg_url := url.URL{
+			Scheme:   "aws",
+			Host:     region,
+			RawQuery: cfg_q.Encode(),
+		}
+
+		cfg_uri := cfg_url.String()
 		cfg, err := auth.NewConfig(ctx, cfg_uri)
 
 		if err != nil {
@@ -70,10 +79,6 @@ func NewGoCloudPublisher(ctx context.Context, uri string) (Publisher, error) {
 		}
 
 		cl := sqs.NewFromConfig(cfg)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to create AWS session, %w", err)
-		}
 
 		// https://gocloud.dev/howto/pubsub/publish/#sqs-ctor
 
@@ -92,7 +97,7 @@ func NewGoCloudPublisher(ctx context.Context, uri string) (Publisher, error) {
 		topic: topic,
 	}
 
-	return pub, err
+	return pub, nil
 }
 
 // Publish sends str_msg as the message body and returns the topic's send error.

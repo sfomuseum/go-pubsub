@@ -63,7 +63,16 @@ func NewGoCloudSubscriber(ctx context.Context, uri string) (Subscriber, error) {
 		credentials := q.Get("credentials")
 		queue_url := q.Get("queue-url")
 
-		cfg_uri := fmt.Sprintf("aws://%s?credentials=%s", region, credentials)
+		cfg_q := url.Values{}
+		cfg_q.Set("credentials", credentials)
+
+		cfg_url := url.URL{
+			Scheme:   "aws",
+			Host:     region,
+			RawQuery: cfg_q.Encode(),
+		}
+
+		cfg_uri := cfg_url.String()
 		cfg, err := auth.NewConfig(ctx, cfg_uri)
 
 		if err != nil {
@@ -71,10 +80,6 @@ func NewGoCloudSubscriber(ctx context.Context, uri string) (Subscriber, error) {
 		}
 
 		cl := sqs.NewFromConfig(cfg)
-
-		if err != nil {
-			return nil, fmt.Errorf("Failed to create AWS session, %w", err)
-		}
 
 		// https://gocloud.dev/howto/pubsub/publish/#sqs-ctor
 
@@ -91,15 +96,11 @@ func NewGoCloudSubscriber(ctx context.Context, uri string) (Subscriber, error) {
 		subscription = sub
 	}
 
-	if err != nil {
-		return nil, err
-	}
-
 	sub := &GoCloudSubscriber{
 		subscription: subscription,
 	}
 
-	return sub, err
+	return sub, nil
 }
 
 // Listen acknowledges each message once its body has been sent to msg_ch,
@@ -117,7 +118,7 @@ func (sub *GoCloudSubscriber) Listen(ctx context.Context, msg_ch chan string) er
 // ListenFunc calls handle with each message body in receive order and
 // acknowledges the message only after handle returns nil. If handle fails,
 // ListenFunc requests redelivery when supported and returns the wrapped error.
-// It also stops and returns an error if receiving a message fails.
+// It returns nil when ctx is canceled and returns an error if receiving fails.
 func (sub *GoCloudSubscriber) ListenFunc(ctx context.Context, handle func(context.Context, string) error) error {
 
 	for {
@@ -125,6 +126,11 @@ func (sub *GoCloudSubscriber) ListenFunc(ctx context.Context, handle func(contex
 		msg, err := sub.subscription.Receive(ctx)
 
 		if err != nil {
+
+			if ctx.Err() != nil {
+				return nil
+			}
+
 			return err
 		}
 
